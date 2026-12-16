@@ -24,15 +24,16 @@ This is a **standalone, npm-installable DSH plugin**. It installs with `dsh plug
 
 ## Requirements
 
-- DeepSeek Harness **0.1.7-rc.1 or newer** (the web profile), which now includes the **0.2.0-rc** line: every `@deepseek-ai/dsh-*` peer is declared as `^0.1.7-rc.1 || ^0.2.0-rc.1`. Verified on **0.1.7-rc.2**; the range also admits `0.2.0-rc.1`, `0.2.0-rc.2` and `0.2.1-alpha.2`. DSH skips a plugin bundle whose `@deepseek-ai/dsh*` peer range excludes the running runtime, so that range — not a version probe — decides whether this plugin loads.
+- DeepSeek Harness **0.3.0-rc.2 or newer** (the web profile): the plugin declares `engines.dsh: ^0.3.0-rc.2` and every `@deepseek-ai/dsh-*` peer as `^0.3.0-rc.2`. Verified on **0.3.0-rc.2**, whose client shell runs React 19. DSH skips a plugin bundle whose DSH requirements exclude the running runtime, so those declarations — not a version probe — decide whether this plugin loads. On the DSH 0.2.x and 0.1.7-rc lines, stay on `@beihaizb/dsh-envsel@0.3.1`.
 - `pnpm` on PATH (used by `dsh plugin`).
 
 ## DSH version compatibility
 
 | Plugin | DeepSeek Harness | Why |
 | --- | --- | --- |
-| **0.3.1** | **0.2.0-rc.1 or newer** for the runtime-context block; still loads on 0.1.7-rc.1+ without it | Adds the "- This environment also provides R: …" line, so a selected conda Python environment that ships its own `Rscript` is reported instead of being invisible next to the R slot. Rendering only — no new DSH API. |
-| **0.3.0** | **0.2.0-rc.1 or newer** for the runtime-context block; still loads on 0.1.7-rc.1+ without it | Renders the selection into the per-turn runtime context and lets a session with no selection inherit the nearest selecting session it descends from, so delegated subagents keep their parent's environment. The block is contributed through `systemPrompt.context()`, whose text provider receives the assembling agent as `AssembleContext.agent` — a binding DSH gained in 0.2.0-rc.1. |
+| **0.3.2** | **0.3.0-rc.2 or newer** | DSH 0.3.0 compatibility: `engines.dsh: ^0.3.0-rc.2` plus `^0.3.0-rc.2` on all 18 `@deepseek-ai/dsh-*` peers; the client bundle is built against React 19 and `@deepseek-ai/cordis` 4.2, and declares `dsh.client.external` for `@deepseek-ai/dsh-client-ui-primitives` — now a dynamic client package that must arrive before envsel in the module graph. Verified on 0.3.0-rc.2; no behavior change. DSH 0.2.x and older lines stay on 0.3.1. |
+| **0.3.1** | **0.2.0-rc.1 and the 0.2.x line** for the runtime-context block; loads on 0.1.7-rc.1+ without it (DSH 0.3.0 needs 0.3.2) | Adds the "- This environment also provides R: …" line, so a selected conda Python environment that ships its own `Rscript` is reported instead of being invisible next to the R slot. Rendering only — no new DSH API. |
+| **0.3.0** | **0.2.0-rc.1 and the 0.2.x line** for the runtime-context block; loads on 0.1.7-rc.1+ without it (DSH 0.3.0 needs 0.3.2) | Renders the selection into the per-turn runtime context and lets a session with no selection inherit the nearest selecting session it descends from, so delegated subagents keep their parent's environment. The block is contributed through `systemPrompt.context()`, whose text provider receives the assembling agent as `AssembleContext.agent` — a binding DSH gained in 0.2.0-rc.1. |
 | **0.2.0** | **0.1.7-rc.1 or newer (0.1.7-rc and 0.2.0-rc lines)** | Covers DSH 0.2.0-rc: every `@deepseek-ai/dsh-*` peer now also admits `^0.2.0-rc.1`, so the startup compatibility gate no longer skips the bundle. The 18 peers were still pinned to `^0.1.7-rc.1`, whose `<0.2.0` upper bound rejects a 0.2.x runtime. |
 | **0.1.6** | **0.1.7-rc.1 or newer** | Fixes the header dropdown on 0.1.7: that release renamed the UI icon set (`IconCheckOutline14` became `IconCheckOutlineRegular`), so 0.1.5's button rendered an undefined element and the slot entry crashed. |
 | 0.1.5 | 0.1.7-rc.1 or newer | Emits strict Typert codecs with the `create()` factory that 0.1.7-rc.1 introduced. Host-side surfaces (`/env`, `session_env`, `DSH_ENV_*`) work; the header dropdown does not. |
@@ -96,7 +97,7 @@ The plugin works with no configuration. Optional `config` on the `envsel` row in
 | `standaloneRRoots` | `[]` | Extra standalone-R roots scanned after the platform defaults. |
 | `wslEnabled` | `true` | Whether WSL discovery is enabled (Windows only). |
 | `registerTool` | `true` | Whether the `session_env` model tool is registered. |
-| `registerContext` | `true` | Whether the selection is contributed to the per-turn runtime context (needs DSH 0.2.0-rc.1 or newer; a host without the binding renders nothing). |
+| `registerContext` | `true` | Whether the selection is contributed to the per-turn runtime context (DSH 0.3.0 supplies the assembling agent; a host without the binding renders nothing). |
 | `probeTimeoutMs` | `20000` | Per-probe watchdog timeout in milliseconds. |
 
 Example:
@@ -128,8 +129,7 @@ The build produces two artifacts: `lib/index.js` (the host plugin, loaded from t
 
 ## Known limitations
 
-- **The runtime-context block needs DSH 0.2.0-rc.1 or newer.** It is contributed through `systemPrompt.context()`, and the text provider is handed the assembling agent as `AssembleContext.agent` — a binding DSH added in 0.2.0-rc.1. On 0.1.7-rc the block renders nothing and the selection reaches the model only as `DSH_ENV_*` shell facts plus `/env` and `session_env`; nothing else changes. Set `registerContext: false` to turn the block off on any host.
-- **Peer-bound to the 0.1.7-rc and 0.2.0-rc lines.** The plugin declares every `@deepseek-ai/dsh-*` peer as `^0.1.7-rc.1 || ^0.2.0-rc.1` and is verified up to `0.1.7-rc.2`; the 0.2.0-rc line is covered by that range. On DSH 0.1.0-rc.7 through 0.1.5-rc.x install `@beihaizb/dsh-envsel@0.1.3` (the last release published for that line) instead; a future DSH release that changes these APIs — or the Typert artifact contract again — needs a matching plugin update. On a line the peer range does not admit, grant an exact-version exemption (`dsh plugin allow-version`, or the plugin manager) rather than forcing the install.
+- **DSH compatibility is pinned to 0.3.0-rc.2 or newer.** The plugin declares `engines.dsh: ^0.3.0-rc.2` and the same range on every `@deepseek-ai/dsh-*` peer, and is verified on `0.3.0-rc.2` (React 19 client runtime, Cordis 4.2). The runtime-context block is contributed through `systemPrompt.context()`, whose text provider is handed the assembling agent as `AssembleContext.agent`; set `registerContext: false` to turn it off. DSH 0.2.x users stay on `@beihaizb/dsh-envsel@0.3.1`; DSH 0.1.0-rc.7 through 0.1.5-rc.x users stay on `@beihaizb/dsh-envsel@0.1.3`. On a line these declarations do not admit, treat an exact-version exemption (`dsh plugin allow-version`, or the plugin manager) as a risk acceptance rather than forcing a match.
 - **Selections are not part of the session log.** They survive restarts in `envsel-state.json` but are not replayed from (or carried by) session logs.
 
 ## License

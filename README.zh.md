@@ -19,15 +19,16 @@
 
 ## 环境要求
 
-- DeepSeek Harness **0.1.7-rc.1 或更新版本**（web profile），现在也覆盖 **0.2.0-rc** 线：所有 `@deepseek-ai/dsh-*` peer 都声明为 `^0.1.7-rc.1 || ^0.2.0-rc.1`。已在 **0.1.7-rc.2** 上验证；该区间同时接纳 `0.2.0-rc.1`、`0.2.0-rc.2` 与 `0.2.1-alpha.2`。DSH 会**跳过** `@deepseek-ai/dsh*` peer 区间不包含当前运行版本的插件 bundle——决定插件能否加载的是这个区间，而不是运行时的版本探测。
+- DeepSeek Harness **0.3.0-rc.2 或更新版本**（web profile）：插件声明 `engines.dsh: ^0.3.0-rc.2`，并把所有 `@deepseek-ai/dsh-*` peer 都声明为 `^0.3.0-rc.2`。已在 **0.3.0-rc.2** 上验证（该版本的客户端外壳运行 React 19）。DSH 会**跳过** DSH 需求不包含当前运行版本的插件 bundle——决定加载的是这些声明，而不是运行时版本探测。在 DSH 0.2.x 与 0.1.7-rc 版本线上，请继续使用 `@beihaizb/dsh-envsel@0.3.1`。
 - PATH 上有 `pnpm`（`dsh plugin` 会用到）。
 
 ## DSH 版本兼容性
 
 | 插件 | DeepSeek Harness | 原因 |
 | --- | --- | --- |
-| **0.3.1** | **0.2.0-rc.1 或更新版本**才有运行时上下文块；在 0.1.7-rc.1+ 上仍可加载，只是没有该块 | 新增「- This environment also provides R: …」一行：选中的 conda Python 环境若自带 `Rscript`，现在会被说明，而不是在 R 槽位旁边变得隐形。纯渲染改动，不依赖新的 DSH API。 |
-| **0.3.0** | **0.2.0-rc.1 或更新版本**才有运行时上下文块；在 0.1.7-rc.1+ 上仍可加载，只是没有该块 | 把选择渲染进每轮运行时上下文，并让自身没有选择的会话继承向上最近的有选择的会话，因此被派出的子代理能沿用父会话的环境。该块通过 `systemPrompt.context()` 贡献，其文本提供者会收到组装中的 agent（`AssembleContext.agent`）——这个绑定是 DSH 0.2.0-rc.1 才提供的。 |
+| **0.3.2** | **0.3.0-rc.2 或更新版本** | 适配 DSH 0.3.0：`engines.dsh: ^0.3.0-rc.2`，18 个 `@deepseek-ai/dsh-*` peer 全部改为 `^0.3.0-rc.2`；客户端按 React 19 与 `@deepseek-ai/cordis` 4.2 重新构建，并声明 `dsh.client.external` 指向 `@deepseek-ai/dsh-client-ui-primitives`——它现在是动态 client 包，必须在模块图中先于 envsel 到达。已在 0.3.0-rc.2 上验证；行为不变。DSH 0.2.x 及更早版本线留在 0.3.1。 |
+| **0.3.1** | **0.2.0-rc.1 及 0.2.x 线**才有运行时上下文块；在 0.1.7-rc.1+ 上仍可加载，只是没有该块（DSH 0.3.0 需要 0.3.2） | 新增「- This environment also provides R: …」一行：选中的 conda Python 环境若自带 `Rscript`，现在会被说明，而不是在 R 槽位旁边变得隐形。纯渲染改动，不依赖新的 DSH API。 |
+| **0.3.0** | **0.2.0-rc.1 及 0.2.x 线**才有运行时上下文块；在 0.1.7-rc.1+ 上仍可加载，只是没有该块（DSH 0.3.0 需要 0.3.2） | 把选择渲染进每轮运行时上下文，并让自身没有选择的会话继承向上最近的有选择的会话，因此被派出的子代理能沿用父会话的环境。该块通过 `systemPrompt.context()` 贡献，其文本提供者会收到组装中的 agent（`AssembleContext.agent`）——这个绑定是 DSH 0.2.0-rc.1 才提供的。 |
 | **0.2.0** | **0.1.7-rc.1 或更新版本（0.1.7-rc 与 0.2.0-rc 两条线）** | 覆盖 DSH 0.2.0-rc：18 个 `@deepseek-ai/dsh-*` peer 现在都接纳 `^0.2.0-rc.1`，启动期的兼容性门禁不再跳过整个 bundle。此前它们仍钉在 `^0.1.7-rc.1`，其上界 `<0.2.0` 会拒绝 0.2.x 运行时。 |
 | **0.1.6** | **0.1.7-rc.1 或更新版本** | 修复 0.1.7 上的头部下拉框：该版本改了 UI 图标命名（`IconCheckOutline14` 改为 `IconCheckOutlineRegular`），0.1.5 的按钮因此渲染出 undefined 元素、该 slot 条目崩溃。 |
 | 0.1.5 | 0.1.7-rc.1 或更新版本 | 发射带 `create()` 工厂的 strict Typert codec，该契约由 0.1.7-rc.1 引入。宿主侧（`/env`、`session_env`、`DSH_ENV_*`）可用；头部下拉框不可用。 |
@@ -91,7 +92,7 @@ dsh plugin --profile web add "file:/绝对/路径/到/本仓库"
 | `standaloneRRoots` | `[]` | 在平台默认值之后额外扫描的独立 R 根目录。 |
 | `wslEnabled` | `true` | 是否启用 WSL 发现（仅 Windows）。 |
 | `registerTool` | `true` | 是否注册 `session_env` 模型工具。 |
-| `registerContext` | `true` | 是否把选择贡献到每轮运行时上下文（需要 DSH 0.2.0-rc.1 或更新版本；没有该绑定的宿主不会渲染任何内容）。 |
+| `registerContext` | `true` | 是否把选择贡献到每轮运行时上下文（DSH 0.3.0 会提供组装中的 agent；没有该绑定的宿主不会渲染任何内容）。 |
 | `probeTimeoutMs` | `20000` | 每次探测的看门狗超时（毫秒）。 |
 
 示例：
@@ -123,8 +124,7 @@ pnpm run test     # node:test 单元测试
 
 ## 已知限制
 
-- **运行时上下文块需要 DSH 0.2.0-rc.1 或更新版本。** 它通过 `systemPrompt.context()` 贡献，其文本提供者会收到组装中的 agent（`AssembleContext.agent`）——这个绑定是 DSH 0.2.0-rc.1 才加入的。在 0.1.7-rc 上该块不渲染任何内容，选择只能通过 `DSH_ENV_*` shell 事实以及 `/env`、`session_env` 到达模型；其余行为不变。在任何宿主上都可用 `registerContext: false` 关闭该块。
-- **peer 绑定 0.1.7-rc 与 0.2.0-rc 两条线。** 插件把每个 `@deepseek-ai/dsh-*` peer 都声明为 `^0.1.7-rc.1 || ^0.2.0-rc.1`，并已在 `0.1.7-rc.2` 上验证；0.2.0-rc 线由该区间覆盖。在 DSH 0.1.0-rc.7 至 0.1.5-rc.x 上请改装 `@beihaizb/dsh-envsel@0.1.3`（该线最后一个已发布版本）；未来改变这些 API、或再次改动 Typert 产物契约的 DSH 版本，都需要插件跟版。若某条版本线不被 peer 区间接纳，请用精确版本豁免（`dsh plugin allow-version` 或插件管理器），不要强行安装。
+- **DSH 兼容性绑定在 0.3.0-rc.2 或更新版本。** 插件声明 `engines.dsh: ^0.3.0-rc.2`，所有 `@deepseek-ai/dsh-*` peer 也是同一区间，并已在 `0.3.0-rc.2` 上验证（React 19 客户端运行时、Cordis 4.2）。运行时上下文块通过 `systemPrompt.context()` 贡献，其文本提供者会收到组装中的 agent（`AssembleContext.agent`）；可用 `registerContext: false` 关闭。DSH 0.2.x 用户继续使用 `@beihaizb/dsh-envsel@0.3.1`；DSH 0.1.0-rc.7 至 0.1.5-rc.x 用户继续使用 `@beihaizb/dsh-envsel@0.1.3`。若某条版本线不被上述声明接纳，请把精确版本豁免（`dsh plugin allow-version` 或插件管理器）当作风险接受，而不是强行匹配。
 - **选择不属于会话日志。** 它们会在重启后保留在 `envsel-state.json` 中，但不会从（或由）会话日志重放。
 
 ## License
